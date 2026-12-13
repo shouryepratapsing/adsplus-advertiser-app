@@ -102,9 +102,8 @@ async function requestAuth(path, payload = {}) {
   return data;
 }
 function showSignedIn(nameOrEmail) {
-  slab.hidden = true;
-  signedInPanel.hidden = false;
-  signedInText.textContent = nameOrEmail ? `Signed in as ${nameOrEmail}.` : "Your Ads+ Advertiser Studio session is active.";
+  // Authentication remains on the existing Better Auth API. On success, open the Studio UI.
+  window.location.replace("./dashboard/");
 }
 async function checkSession() {
   try {

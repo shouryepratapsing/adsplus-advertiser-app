@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10141d">
+  <meta name="description" content="Ads+ Studio advertiser workspace. Sample dashboard preview.">
+  <title>Ads+ Studio — Advertiser Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#10141d;color:#eef2f7;font:14px/1.5 "DM Sans",system-ui,sans-serif}
+    .loader{max-width:520px;margin:18vh auto;padding:24px;text-align:center}.spin{width:28px;height:28px;border:3px solid #334155;border-top-color:#55c49a;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+    @keyframes spin{to{transform:rotate(360deg)}}.muted{color:#9aa7b8;font-size:13px}
+    @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+  </style>
+</head>
+<body>
+  <main class="loader" id="loader" role="status" aria-live="polite"><div class="spin"></div><strong>Opening Ads+ Studio</strong><p class="muted">Loading the advertiser workspace…</p></main>
+  <script>
+  (async()=>{
+    const loader=document.getElementById("loader");
+    try{
+      const files=["00","01","02","03","04","05","06"];
+      const parts=await Promise.all(files.map(async id=>{
+        const response=await fetch("./bundle.part-"+id,{cache:"force-cache"});
+        if(!response.ok)throw new Error("Dashboard asset "+id+" failed ("+response.status+")");
+        return response.text();
+      }));
+      const binary=atob(parts.join(""));
+      const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+      if(typeof DecompressionStream!=="function")throw new Error("This browser does not support the dashboard loader. Please update Chrome.");
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      const payload=JSON.parse(await new Response(stream).text());
+      const style=document.createElement("style");
+      style.textContent=payload.css;
+      document.head.appendChild(style);
+      loader.remove();
+      document.body.insertAdjacentHTML("beforeend",payload.html);
+      const run=code=>{const script=document.createElement("script");script.textContent=code;document.body.appendChild(script);};
+      run(payload.js);
+      run(payload.bootstrap);
+    }catch(error){
+      console.error("Ads+ Studio dashboard could not load:",error);
+      loader.innerHTML='<strong>Dashboard could not load</strong><p class="muted"></p><button type="button" onclick="location.reload()" style="padding:10px 16px;border:0;border-radius:10px;background:#55c49a;color:#10251d;font-weight:700">Retry</button><p><a href="../" style="color:#55c49a">Back to Studio login</a></p>';
+      loader.querySelector(".muted").textContent=error.message||"Please refresh the page.";
+    }
+  })();
+  </script>
+</body>
+</html>
