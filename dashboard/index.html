@@ -22,9 +22,9 @@
   (async()=>{
     const loader=document.getElementById("loader");
     try{
-      const files=["00","01","02","03","04","05","06"];
+      const files=["00","01a","01b","01c","01d","02","03","04","05","06"];
       const parts=await Promise.all(files.map(async id=>{
-        const response=await fetch("./bundle.part-"+id,{cache:"force-cache"});
+        const response=await fetch("./bundle-"+id+".txt",{cache:"force-cache"});
         if(!response.ok)throw new Error("Dashboard asset "+id+" failed ("+response.status+")");
         return response.text();
       }));
@@ -33,6 +33,7 @@
       if(typeof DecompressionStream!=="function")throw new Error("This browser does not support the dashboard loader. Please update Chrome.");
       const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
       const payload=JSON.parse(await new Response(stream).text());
+      if(!payload||typeof payload.html!=="string"||typeof payload.css!=="string"||typeof payload.js!=="string")throw new Error("Dashboard package is incomplete.");
       const style=document.createElement("style");
       style.textContent=payload.css;
       document.head.appendChild(style);
