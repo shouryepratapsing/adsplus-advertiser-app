@@ -39,38 +39,34 @@
       window.location.replace("../");
       return;
     }
-
     window.ADSPLUS_SESSION_USER = session.user;
     loader.querySelector("strong").textContent = "Opening Ads+ Studio";
     loader.querySelector(".muted").textContent = "Loading your workspace…";
+
     try {
-      const files = ["00","01a","01b","01c","01d","02","03","04","05","06"];
-      const parts = await Promise.all(files.map(async id => {
-        const response = await fetch("./bundle-" + id + ".txt", {cache:"force-cache"});
-        if (!response.ok) throw new Error("Studio interface asset could not be loaded.");
-        return response.text();
-      }));
-      const binary = atob(parts.join(""));
-      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+      const [shellResponse, cssResponse] = await Promise.all([
+        fetch("./shell-body.html.gz.b64",{cache:"force-cache"}),
+        fetch("./studio.css.gz.b64",{cache:"force-cache"})
+      ]);
+      if (!shellResponse.ok || !cssResponse.ok) throw new Error("Studio interface assets could not be loaded.");
+      const [shellBase64, cssBase64] = await Promise.all([shellResponse.text(),cssResponse.text()]);
       if (typeof DecompressionStream !== "function") throw new Error("Please update your browser to open Ads+ Studio.");
-      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-      const payload = JSON.parse(await new Response(stream).text());
-      if (!payload || typeof payload.html !== "string" || typeof payload.css !== "string") {
-        throw new Error("The Studio interface package is incomplete.");
-      }
+      const decompress = async (source) => {
+        const bytes = Uint8Array.from(atob(source.trim()), ch => ch.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return new Response(stream).text();
+      };
+      const [shellHTML, cssText] = await Promise.all([decompress(shellBase64),decompress(cssBase64)]);
       const style = document.createElement("style");
-      style.textContent = payload.css;
+      style.textContent = cssText;
       document.head.appendChild(style);
-      const wrapper = document.createElement("div");
-      wrapper.innerHTML = payload.html;
-      wrapper.querySelectorAll(".sample-strip,.demo-note").forEach(node => node.remove());
-      loader.remove();
-      while (wrapper.firstChild) document.body.appendChild(wrapper.firstChild);
+      document.body.innerHTML = shellHTML;
       const script = document.createElement("script");
       script.src = "./app.js";
       script.defer = true;
       script.onerror = () => showLoadError("Studio interface could not be started. Please refresh.");
       document.body.appendChild(script);
+      loader.remove();
     } catch (error) {
       console.error("Ads+ Studio UI failed:", error);
       showLoadError(error.message || "Please refresh the page.");
@@ -78,6 +74,7 @@
 
     function showLoadError(message) {
       loader.innerHTML = '<strong>Ads+ Studio could not load</strong><p class="muted"></p><button type="button" onclick="location.reload()" style="padding:10px 16px;border:0;border-radius:10px;background:#55c49a;color:#10251d;font-weight:700">Retry</button><p><a href="../" style="color:#55c49a">Back to sign in</a></p>';
+      if (!loader.isConnected) document.body.appendChild(loader);
       loader.querySelector(".muted").textContent = message;
     }
   })();
