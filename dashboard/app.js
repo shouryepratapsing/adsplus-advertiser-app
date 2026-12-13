@@ -219,7 +219,7 @@
     updateNavigation(route);
     closeMenu();
     if (route === "create") bindPreview();
-    window.scrollTo({top:0,behavior:"instant"});
+    window.scrollTo(0,0);
   }
 
   function bindPreview() {
@@ -252,6 +252,8 @@
   }
 
   document.addEventListener("click",event => {
+    const themeChoice = event.target.closest("[data-theme-choice]");
+    if (themeChoice) { setTheme(themeChoice.dataset.themeChoice); return; }
     const routeButton = event.target.closest("[data-route-button]");
     const routeLink = event.target.closest("[data-route]");
     if (routeButton || routeLink) {
