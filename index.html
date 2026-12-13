@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#efede8" />
+  <meta name="description" content="Sign in to your Ads+ Advertiser Studio account." />
+  <title>Ads+ Advertiser Studio — Your Ads. Your Audience. Your Growth.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <main class="stage">
+    <section class="slab" id="slab" aria-labelledby="heading">
+      <div class="slab-top">
+        <div class="wordmark"><span class="pip" aria-hidden="true"></span><span>ADS+ STUDIO</span></div>
+        <div class="mode-switch" role="group" aria-label="Account access mode">
+          <button class="mode-btn is-active" type="button" data-mode="signin" aria-pressed="true">Sign in</button>
+          <button class="mode-btn" type="button" data-mode="signup" aria-pressed="false">Sign up</button>
+        </div>
+      </div>
+
+      <div class="lock-area" aria-hidden="true">
+        <div class="groove" id="groove">
+          <div class="detents" id="detents"></div>
+          <div class="dial-cap" id="dialCap">
+            <svg class="lock-icon" viewBox="0 0 24 24" fill="none">
+              <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" />
+              <rect x="5.5" y="10" width="13" height="10" rx="2.4" />
+              <path d="M12 14v2.5" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <header class="intro">
+        <h1 id="heading">Welcome to your studio.</h1>
+        <p class="sub" id="sub">Sign in to manage your Ads+ campaigns and audience.</p>
+      </header>
+
+      <form id="form" novalidate>
+        <div class="signup-only field-wrap" id="nameWrap" hidden>
+          <label for="name">Full name</label>
+          <div class="well"><input id="name" name="name" type="text" placeholder="Your full name" autocomplete="name" disabled /></div>
+        </div>
+
+        <label for="email">Email address</label>
+        <div class="well">
+          <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+        </div>
+
+        <label for="password">Password</label>
+        <div class="well password-well">
+          <input id="password" name="password" type="password" placeholder="At least 10 characters" autocomplete="current-password" required />
+          <button class="peek-btn" id="peekPassword" type="button" aria-label="Show password">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+          </button>
+        </div>
+
+        <div class="signup-only field-wrap" id="confirmWrap" hidden>
+          <label for="confirm">Confirm password</label>
+          <div class="well"><input id="confirm" name="confirm" type="password" placeholder="Re-enter your password" autocomplete="new-password" disabled /></div>
+        </div>
+
+        <label class="consent-row signup-only" id="consentWrap" hidden>
+          <input id="consent" type="checkbox" />
+          <span>I agree to the <a href="https://policy.adsplusprof.me/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and <a href="https://policy.adsplusprof.me/terms.html" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>.</span>
+        </label>
+
+        <label class="remember-row signin-only" id="rememberWrap">
+          <input id="remember" type="checkbox" checked />
+          <span>Keep me signed in</span>
+        </label>
+
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+        <button class="submit-btn" id="submitBtn" type="submit">Sign In</button>
+      </form>
+
+      <div class="separator"><span>or continue with</span></div>
+      <button class="google-btn" id="googleBtn" type="button">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 5)"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.72 7.18l7.64 5.93c4.46-4.12 7.12-10.2 7.12-17.58Z"/><path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78l7.98-6.19Z" transform="translate(0 5)"/><path fill="#34A853" d="M24 48c6.47 0 11.91-2.13 15.87-5.87l-7.64-5.93c-2.12 1.42-4.83 2.27-8.23 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 -5)"/></svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <p class="fine-print" id="finePrint">Your Ads. Your Audience. Your Growth.</p>
+    </section>
+
+    <section class="signed-in-panel" id="signedInPanel" hidden>
+      <div class="success-mark" aria-hidden="true">✓</div>
+      <p class="wordmark centered"><span class="pip"></span><span>ADS+ STUDIO</span></p>
+      <h1>You're signed in.</h1>
+      <p id="signedInText">Your account session is active.</p>
+      <button class="submit-btn" id="signOutBtn" type="button">Sign out</button>
+    </section>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
