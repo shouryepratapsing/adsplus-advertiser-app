@@ -22,31 +22,36 @@
   (async () => {
     const loader = document.getElementById("loader");
     const API_BASE = "https://api.adsplusprof.me";
+    let session;
     try {
-      const sessionResponse = await fetch(API_BASE + "/api/auth/get-session", {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store",
-        headers: { "Accept": "application/json" }
+      const response = await fetch(API_BASE + "/api/auth/get-session", {
+        method:"GET", credentials:"include", cache:"no-store",
+        headers:{"Accept":"application/json"}
       });
-      if (!sessionResponse.ok) throw new Error("Your session could not be verified.");
-      const session = await sessionResponse.json();
-      if (!session || !session.user) {
-        window.location.replace("../");
-        return;
-      }
-      window.ADSPLUS_SESSION_USER = session.user;
-      loader.querySelector("strong").textContent = "Opening Ads+ Studio";
-      loader.querySelector(".muted").textContent = "Loading your workspace…";
+      if (!response.ok) throw new Error("Session verification was rejected.");
+      session = await response.json();
+    } catch (error) {
+      console.error("Ads+ session check failed:", error);
+      window.location.replace("../");
+      return;
+    }
+    if (!session || !session.user) {
+      window.location.replace("../");
+      return;
+    }
 
+    window.ADSPLUS_SESSION_USER = session.user;
+    loader.querySelector("strong").textContent = "Opening Ads+ Studio";
+    loader.querySelector(".muted").textContent = "Loading your workspace…";
+    try {
       const files = ["00","01a","01b","01c","01d","02","03","04","05","06"];
       const parts = await Promise.all(files.map(async id => {
-        const response = await fetch("./bundle-" + id + ".txt", { cache:"force-cache" });
+        const response = await fetch("./bundle-" + id + ".txt", {cache:"force-cache"});
         if (!response.ok) throw new Error("Studio interface asset could not be loaded.");
         return response.text();
       }));
       const binary = atob(parts.join(""));
-      const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
       if (typeof DecompressionStream !== "function") throw new Error("Please update your browser to open Ads+ Studio.");
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
       const payload = JSON.parse(await new Response(stream).text());
@@ -58,7 +63,7 @@
       document.head.appendChild(style);
       const wrapper = document.createElement("div");
       wrapper.innerHTML = payload.html;
-      wrapper.querySelectorAll(".sample-strip,.demo-note").forEach(element => element.remove());
+      wrapper.querySelectorAll(".sample-strip,.demo-note").forEach(node => node.remove());
       loader.remove();
       while (wrapper.firstChild) document.body.appendChild(wrapper.firstChild);
       const script = document.createElement("script");
@@ -67,11 +72,7 @@
       script.onerror = () => showLoadError("Studio interface could not be started. Please refresh.");
       document.body.appendChild(script);
     } catch (error) {
-      console.error("Ads+ Studio startup failed:", error);
-      if (error instanceof TypeError || /fetch|session|verify/i.test(error.message || "")) {
-        window.location.replace("../");
-        return;
-      }
+      console.error("Ads+ Studio UI failed:", error);
       showLoadError(error.message || "Please refresh the page.");
     }
 
