@@ -1,6 +1,6 @@
-# Ads+ Advertiser Studio
+# Ads+ Studio
 
-Static, responsive advertiser authentication frontend using the Ads+ mechanical lock / porcelain login interface.
+Static advertiser authentication frontend for `https://studio.adsplusprof.me`.
 
 ## Included
 
@@ -11,24 +11,18 @@ Static, responsive advertiser authentication frontend using the Ads+ mechanical 
 - Existing session restore and sign-out.
 - Policy consent checkbox on sign-up.
 
-## API
+## Cloudflare Pages
 
-By default the app calls `https://api.adsplusprof.me/api/auth`:
+- Project: `adsplus-studio`
+- Production branch: `main`
+- Build command: none (static HTML)
+- Build output directory: repository root (`/`)
+- Custom domain: `studio.adsplusprof.me`
 
-- `/get-session`
-- `/sign-in/email`
-- `/sign-up/email`
-- `/sign-in/social` (Google)
-- `/sign-out`
+The API origin defaults to `https://api.adsplusprof.me`. To override it, define `window.ADSPLUS_CONFIG = { apiBaseUrl: "https://your-api.example" }` before loading `src/main.js`.
 
-To override the API origin, define `window.ADSPLUS_CONFIG = { apiBaseUrl: "https://your-api.example" }` before loading `src/main.js`.
+## Authentication requirements
 
-The API must allow `https://advertiser.adsplusprof.me` as a CORS origin and Better Auth trusted origin. Google OAuth callback configuration must also include the API's configured callback URL.
-
-## Important access-control note
+The API must allow `https://studio.adsplusprof.me` as a CORS origin and Better Auth trusted origin. Google OAuth callback configuration must also include the API's configured callback URL.
 
 This frontend authenticates an Ads+ account. It does **not** assign an advertiser role or grant campaign permissions by itself. The API must enforce advertiser authorization on all advertiser-only endpoints before the studio dashboard is connected.
-
-## GitHub Pages
-
-The workflow in `.github/workflows/pages.yml` publishes the repository root on pushes to `main`. Enable **Settings → Pages → GitHub Actions** to publish it.
