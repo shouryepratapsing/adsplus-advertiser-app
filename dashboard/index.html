@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#10141d">
-  <meta name="description" content="Ads+ Studio advertiser workspace. Sample dashboard preview.">
+  <meta name="description" content="Ads+ advertiser workspace for managing campaigns, billing and performance.">
   <title>Ads+ Studio — Advertiser Workspace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,35 +17,67 @@
   </style>
 </head>
 <body>
-  <main class="loader" id="loader" role="status" aria-live="polite"><div class="spin"></div><strong>Opening Ads+ Studio</strong><p class="muted">Loading the advertiser workspace…</p></main>
+  <main class="loader" id="loader" role="status" aria-live="polite"><div class="spin"></div><strong>Checking your Ads+ session</strong><p class="muted">Verifying your sign-in before opening Studio…</p></main>
   <script>
-  (async()=>{
-    const loader=document.getElementById("loader");
-    try{
-      const files=["00","01a","01b","01c","01d","02","03","04","05","06"];
-      const parts=await Promise.all(files.map(async id=>{
-        const response=await fetch("./bundle-"+id+".txt",{cache:"force-cache"});
-        if(!response.ok)throw new Error("Dashboard asset "+id+" failed ("+response.status+")");
+  (async () => {
+    const loader = document.getElementById("loader");
+    const API_BASE = "https://api.adsplusprof.me";
+    try {
+      const sessionResponse = await fetch(API_BASE + "/api/auth/get-session", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      });
+      if (!sessionResponse.ok) throw new Error("Your session could not be verified.");
+      const session = await sessionResponse.json();
+      if (!session || !session.user) {
+        window.location.replace("../");
+        return;
+      }
+      window.ADSPLUS_SESSION_USER = session.user;
+      loader.querySelector("strong").textContent = "Opening Ads+ Studio";
+      loader.querySelector(".muted").textContent = "Loading your workspace…";
+
+      const files = ["00","01a","01b","01c","01d","02","03","04","05","06"];
+      const parts = await Promise.all(files.map(async id => {
+        const response = await fetch("./bundle-" + id + ".txt", { cache:"force-cache" });
+        if (!response.ok) throw new Error("Studio interface asset could not be loaded.");
         return response.text();
       }));
-      const binary=atob(parts.join(""));
-      const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
-      if(typeof DecompressionStream!=="function")throw new Error("This browser does not support the dashboard loader. Please update Chrome.");
-      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-      const payload=JSON.parse(await new Response(stream).text());
-      if(!payload||typeof payload.html!=="string"||typeof payload.css!=="string"||typeof payload.js!=="string")throw new Error("Dashboard package is incomplete.");
-      const style=document.createElement("style");
-      style.textContent=payload.css;
+      const binary = atob(parts.join(""));
+      const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+      if (typeof DecompressionStream !== "function") throw new Error("Please update your browser to open Ads+ Studio.");
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      const payload = JSON.parse(await new Response(stream).text());
+      if (!payload || typeof payload.html !== "string" || typeof payload.css !== "string") {
+        throw new Error("The Studio interface package is incomplete.");
+      }
+      const style = document.createElement("style");
+      style.textContent = payload.css;
       document.head.appendChild(style);
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = payload.html;
+      wrapper.querySelectorAll(".sample-strip,.demo-note").forEach(element => element.remove());
       loader.remove();
-      document.body.insertAdjacentHTML("beforeend",payload.html);
-      const run=code=>{const script=document.createElement("script");script.textContent=code;document.body.appendChild(script);};
-      run(payload.js);
-      run(payload.bootstrap);
-    }catch(error){
-      console.error("Ads+ Studio dashboard could not load:",error);
-      loader.innerHTML='<strong>Dashboard could not load</strong><p class="muted"></p><button type="button" onclick="location.reload()" style="padding:10px 16px;border:0;border-radius:10px;background:#55c49a;color:#10251d;font-weight:700">Retry</button><p><a href="../" style="color:#55c49a">Back to Studio login</a></p>';
-      loader.querySelector(".muted").textContent=error.message||"Please refresh the page.";
+      while (wrapper.firstChild) document.body.appendChild(wrapper.firstChild);
+      const script = document.createElement("script");
+      script.src = "./app.js";
+      script.defer = true;
+      script.onerror = () => showLoadError("Studio interface could not be started. Please refresh.");
+      document.body.appendChild(script);
+    } catch (error) {
+      console.error("Ads+ Studio startup failed:", error);
+      if (error instanceof TypeError || /fetch|session|verify/i.test(error.message || "")) {
+        window.location.replace("../");
+        return;
+      }
+      showLoadError(error.message || "Please refresh the page.");
+    }
+
+    function showLoadError(message) {
+      loader.innerHTML = '<strong>Ads+ Studio could not load</strong><p class="muted"></p><button type="button" onclick="location.reload()" style="padding:10px 16px;border:0;border-radius:10px;background:#55c49a;color:#10251d;font-weight:700">Retry</button><p><a href="../" style="color:#55c49a">Back to sign in</a></p>';
+      loader.querySelector(".muted").textContent = message;
     }
   })();
   </script>
