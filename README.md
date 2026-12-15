@@ -4,7 +4,9 @@ Advertiser workspace frontend for `https://studio.adsplusprof.me`.
 
 ## Included
 
-- Existing sign-in and sign-up screen with Better Auth email/password and Google sign-in.
+- Existing sign-in and sign-up screen with Better Auth email/password, Google sign-in and TOTP second-factor verification.
+- Sign-in checks the server session before opening the dashboard; email-verification signup links return to the Studio origin.
+- The User app and Studio use the same `https://api.adsplusprof.me/api/auth` session, without storing auth tokens in browser localStorage.
 - Dashboard route checks the Better Auth session before rendering. No valid session redirects to sign-in.
 - Dashboard workspace navigation: Overview, Campaigns, Create Campaign, Analytics, Audience, Wallet & Billing, Transactions, Settings, and Help & Support.
 - Responsive navigation and light/dark theme.
