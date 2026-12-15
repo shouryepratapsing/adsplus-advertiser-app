@@ -74,6 +74,10 @@
           <span>Keep me signed in</span>
         </label>
 
+        <div class="field-wrap" id="totpWrap" hidden>
+          <label for="totpCode">Authenticator code</label>
+          <div class="well"><input id="totpCode" name="totpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6–8 digit code" disabled /></div>
+        </div>
         <p class="msg" id="msg" role="status" aria-live="polite"></p>
         <button class="submit-btn" id="submitBtn" type="submit">Sign In</button>
       </form>

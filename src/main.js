@@ -25,9 +25,13 @@ const peekPassword = document.getElementById("peekPassword");
 const signedInPanel = document.getElementById("signedInPanel");
 const signedInText = document.getElementById("signedInText");
 const signOutBtn = document.getElementById("signOutBtn");
+const totpWrap = document.getElementById("totpWrap");
+const totpEl = document.getElementById("totpCode");
+const modeSwitch = document.querySelector(".mode-switch");
 
 let mode = "signin";
 let busy = false;
+let needsTotp = false;
 
 for (let i = 0; i < 20; i += 1) {
   const detent = document.createElement("span");
@@ -86,7 +90,7 @@ function setBusy(value, label) {
   busy = value;
   submitBtn.disabled = value;
   googleBtn.disabled = value;
-  submitBtn.textContent = value ? label : (mode === "signup" ? "Create Advertiser Account" : "Sign In");
+  submitBtn.textContent = value ? label : (needsTotp ? "Verify and Continue" : (mode === "signup" ? "Create Advertiser Account" : "Sign In"));
 }
 async function requestAuth(path, payload = {}) {
   const response = await fetch(`${AUTH_URL}/${path}`, {
@@ -151,6 +155,28 @@ form.addEventListener("submit", async (event) => {
   if (busy) return;
   setMessage();
 
+  if (needsTotp) {
+    const code = totpEl.value.trim();
+    if (!/^\d{6,8}$/.test(code)) {
+      setMessage("Enter the 6–8 digit code from your authenticator app.", true);
+      totpEl.focus();
+      return;
+    }
+    try {
+      setBusy(true, "Verifying code…");
+      const data = await requestAuth("two-factor/verify-totp", {
+        code,
+        trustDevice: rememberEl.checked
+      });
+      showSignedIn(data?.user?.name || data?.user?.email || emailEl.value.trim());
+    } catch (error) {
+      setMessage(error.message || "Two-step verification failed.", true);
+    } finally {
+      setBusy(false);
+    }
+    return;
+  }
+
   const email = emailEl.value.trim();
   const password = passwordEl.value;
   if (mode === "signup" && nameEl.value.trim().length < 2) {
@@ -187,7 +213,8 @@ form.addEventListener("submit", async (event) => {
       const data = await requestAuth("sign-up/email", {
         name: nameEl.value.trim(),
         email,
-        password
+        password,
+        callbackURL: window.location.origin + "/"
       });
       signupNotice = data?.user
         ? "Account created. Check your email and verify it before signing in."
@@ -201,8 +228,29 @@ form.addEventListener("submit", async (event) => {
         password,
         rememberMe: rememberEl.checked
       });
-      const userLabel = data?.user?.name || data?.user?.email || email;
-      showSignedIn(userLabel);
+      if (data?.twoFactorRedirect) {
+        needsTotp = true;
+        document.querySelectorAll("[data-mode]").forEach(button => { button.disabled = true; });
+        if (modeSwitch) modeSwitch.hidden = true;
+        nameWrap.hidden = true;
+        confirmWrap.hidden = true;
+        consentWrap.hidden = true;
+        rememberWrap.hidden = false;
+        nameEl.disabled = true;
+        confirmEl.disabled = true;
+        totpWrap.hidden = false;
+        totpEl.disabled = false;
+        totpEl.required = true;
+        emailEl.disabled = true;
+        passwordEl.disabled = true;
+        headingEl.textContent = "Verify it's you.";
+        subEl.textContent = "Enter the code from your authenticator app to finish signing in.";
+        submitBtn.textContent = "Verify and Continue";
+        totpEl.focus();
+      } else {
+        const userLabel = data?.user?.name || data?.user?.email || email;
+        showSignedIn(userLabel);
+      }
     }
   } catch (error) {
     setMessage(error.message || "Something went wrong. Please try again.", true);
@@ -223,7 +271,7 @@ googleBtn.addEventListener("click", async () => {
     setBusy(true, "Connecting to Google…");
     const data = await requestAuth("sign-in/social", {
       provider: "google",
-      callbackURL: window.location.href
+      callbackURL: window.location.origin + "/"
     });
     if (data?.url) {
       window.location.assign(data.url);

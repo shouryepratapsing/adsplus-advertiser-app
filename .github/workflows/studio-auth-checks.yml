@@ -1,0 +1,48 @@
+name: Ads+ Studio authentication checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [google-oauth-domain-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-studio-auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/main.js
+          node --check dashboard/app.js
+      - name: Verify shared Better Auth integration
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const login = fs.readFileSync('src/main.js', 'utf8');
+          const dashboard = fs.readFileSync('dashboard/index.html', 'utf8');
+          const api = fs.readFileSync('README.md', 'utf8');
+          const checks = [
+            ['email sign-in', login.includes('sign-in/email')],
+            ['email sign-up', login.includes('sign-up/email')],
+            ['Google OAuth', login.includes('sign-in/social') && login.includes('provider: "google"')],
+            ['Studio OAuth callback is same-origin root', login.includes('callbackURL: window.location.origin + "/"')],
+            ['session cookie sent by login requests', login.includes('credentials: "include"')],
+            ['session restored before Studio dashboard', login.includes('/get-session') && dashboard.includes('/api/auth/get-session')],
+            ['signed-out users cannot open dashboard', dashboard.includes('window.location.replace("../")')],
+            ['server-side sign out', login.includes('/sign-out') && login.includes('credentials: "include"')],
+            ['Google OAuth project and root domain documented', api.includes('adsplusprof.me') && api.includes('callback/google')],
+            ['secrets remain on API server', api.includes('Never put these values in this frontend repository')]
+          ];
+          for (const [name, pass] of checks) {
+            console.log((pass ? 'PASS ' : 'FAIL ') + name);
+            if (!pass) process.exitCode = 1;
+          }
+          NODE
