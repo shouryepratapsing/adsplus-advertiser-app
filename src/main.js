@@ -187,7 +187,8 @@ form.addEventListener("submit", async (event) => {
       const data = await requestAuth("sign-up/email", {
         name: nameEl.value.trim(),
         email,
-        password
+        password,
+        callbackURL: window.location.origin + "/"
       });
       signupNotice = data?.user
         ? "Account created. Check your email and verify it before signing in."
@@ -223,7 +224,7 @@ googleBtn.addEventListener("click", async () => {
     setBusy(true, "Connecting to Google…");
     const data = await requestAuth("sign-in/social", {
       provider: "google",
-      callbackURL: window.location.href
+      callbackURL: window.location.origin + "/"
     });
     if (data?.url) {
       window.location.assign(data.url);
