@@ -105,6 +105,9 @@ function setTwoFactorMode(enabled) {
     totpCodeEl.disabled = true;
     totpCodeEl.required = false;
     backToSigninBtn.hidden = true;
+    [emailEl, passwordEl, nameEl, confirmEl, consentEl, rememberEl, peekPassword].forEach((field) => {
+      if (field) field.disabled = false;
+    });
     document.querySelectorAll("[data-mode]").forEach(button => { button.hidden = false; });
     googleBtn.hidden = false;
     if (separator) separator.hidden = false;
