@@ -157,7 +157,7 @@ form.addEventListener("submit", async (event) => {
 
   if (needsTotp) {
     const code = totpEl.value.trim();
-    if (!/^\\d{6,8}$/.test(code)) {
+    if (!/^\d{6,8}$/.test(code)) {
       setMessage("Enter the 6–8 digit code from your authenticator app.", true);
       totpEl.focus();
       return;
