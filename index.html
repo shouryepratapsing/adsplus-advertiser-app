@@ -64,6 +64,11 @@
           <div class="well"><input id="confirm" name="confirm" type="password" placeholder="Re-enter your password" autocomplete="new-password" disabled /></div>
         </div>
 
+        <div class="totp-only field-wrap" id="totpWrap" hidden>
+          <label for="totpCode">Authenticator code</label>
+          <div class="well"><input id="totpCode" name="totpCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6–8 digit code" maxlength="8" disabled /></div>
+        </div>
+
         <label class="consent-row signup-only" id="consentWrap" hidden>
           <input id="consent" type="checkbox" />
           <span>I agree to the <a href="https://policy.adsplusprof.me/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and <a href="https://policy.adsplusprof.me/terms.html" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>.</span>
@@ -76,6 +81,7 @@
 
         <p class="msg" id="msg" role="status" aria-live="polite"></p>
         <button class="submit-btn" id="submitBtn" type="submit">Sign In</button>
+        <button class="mode-btn" id="backToSignin" type="button" hidden>Back to sign in</button>
       </form>
 
       <div class="separator"><span>or continue with</span></div>
