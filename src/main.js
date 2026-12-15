@@ -25,9 +25,14 @@ const peekPassword = document.getElementById("peekPassword");
 const signedInPanel = document.getElementById("signedInPanel");
 const signedInText = document.getElementById("signedInText");
 const signOutBtn = document.getElementById("signOutBtn");
+const totpWrap = document.getElementById("totpWrap");
+const totpCodeEl = document.getElementById("totpCode");
+const backToSigninBtn = document.getElementById("backToSignin");
+const separator = document.querySelector(".separator");
 
 let mode = "signin";
 let busy = false;
+let needsTotp = false;
 
 for (let i = 0; i < 20; i += 1) {
   const detent = document.createElement("span");
@@ -55,7 +60,7 @@ function updateDial() {
   dialCap.style.transform = `rotate(${active * 8}deg)`;
 }
 function setMode(nextMode) {
-  if (busy || !["signin", "signup"].includes(nextMode)) return;
+  if (busy || needsTotp || !["signin", "signup"].includes(nextMode)) return;
   mode = nextMode;
   const isSignup = mode === "signup";
   document.querySelectorAll("[data-mode]").forEach((button) => {
@@ -86,7 +91,57 @@ function setBusy(value, label) {
   busy = value;
   submitBtn.disabled = value;
   googleBtn.disabled = value;
-  submitBtn.textContent = value ? label : (mode === "signup" ? "Create Advertiser Account" : "Sign In");
+  backToSigninBtn.disabled = value;
+  submitBtn.textContent = value
+    ? label
+    : (needsTotp ? "Verify and continue" : (mode === "signup" ? "Create Advertiser Account" : "Sign In"));
+}
+
+function setTwoFactorMode(enabled) {
+  needsTotp = enabled;
+  if (!enabled) {
+    totpCodeEl.value = "";
+    totpWrap.hidden = true;
+    totpCodeEl.disabled = true;
+    totpCodeEl.required = false;
+    backToSigninBtn.hidden = true;
+    document.querySelectorAll("[data-mode]").forEach(button => { button.hidden = false; });
+    googleBtn.hidden = false;
+    if (separator) separator.hidden = false;
+    setMode(mode);
+    return;
+  }
+
+  nameWrap.hidden = true;
+  confirmWrap.hidden = true;
+  consentWrap.hidden = true;
+  rememberWrap.hidden = true;
+  [nameEl, emailEl, passwordEl, confirmEl, consentEl, rememberEl, peekPassword].forEach((field) => {
+    if (field) field.disabled = true;
+  });
+  totpWrap.hidden = false;
+  totpCodeEl.disabled = false;
+  totpCodeEl.required = true;
+  backToSigninBtn.hidden = false;
+  document.querySelectorAll("[data-mode]").forEach(button => { button.hidden = true; });
+  googleBtn.hidden = true;
+  if (separator) separator.hidden = true;
+  headingEl.textContent = "Verify it's you.";
+  subEl.textContent = "Enter the code from your authenticator app to finish signing in.";
+  submitBtn.textContent = "Verify and continue";
+  totpCodeEl.focus();
+}
+
+async function getSessionUser() {
+  const response = await fetch(`${AUTH_URL}/get-session`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+    headers: { Accept: "application/json" }
+  });
+  if (!response.ok) throw new Error(`Session verification failed (${response.status}).`);
+  const data = await response.json().catch(() => ({}));
+  return data?.user || null;
 }
 async function requestAuth(path, payload = {}) {
   const response = await fetch(`${AUTH_URL}/${path}`, {
@@ -107,16 +162,11 @@ function showSignedIn(nameOrEmail) {
 }
 async function checkSession() {
   try {
-    const response = await fetch(`${AUTH_URL}/get-session`, {
-      method: "GET",
-      credentials: "include",
-      cache: "no-store"
-    });
-    if (!response.ok) return;
-    const data = await response.json();
-    if (data?.user) showSignedIn(data.user.name || data.user.email || "");
+    const user = await getSessionUser();
+    if (user) showSignedIn(user.name || user.email || "");
   } catch (error) {
     console.warn("Could not restore Ads+ session:", error);
+    setMessage("Could not verify your Ads+ session. Check your connection and try again.", true);
   }
 }
 
@@ -150,6 +200,30 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (busy) return;
   setMessage();
+
+  if (needsTotp) {
+    const code = totpCodeEl.value.trim();
+    if (!/^\\d{6,8}$/.test(code)) {
+      setMessage("Enter the 6–8 digit code from your authenticator app.", true);
+      totpCodeEl.focus();
+      return;
+    }
+    try {
+      setBusy(true, "Verifying code…");
+      await requestAuth("two-factor/verify-totp", {
+        code,
+        trustDevice: rememberEl.checked
+      });
+      const user = await getSessionUser();
+      if (!user) throw new Error("Your session could not be restored. Please try signing in again.");
+      showSignedIn(user.name || user.email || emailEl.value.trim());
+    } catch (error) {
+      setMessage(error.message || "Two-step verification failed. Please try again.", true);
+    } finally {
+      setBusy(false);
+    }
+    return;
+  }
 
   const email = emailEl.value.trim();
   const password = passwordEl.value;
@@ -187,7 +261,8 @@ form.addEventListener("submit", async (event) => {
       const data = await requestAuth("sign-up/email", {
         name: nameEl.value.trim(),
         email,
-        password
+        password,
+        callbackURL: window.location.origin + window.location.pathname
       });
       signupNotice = data?.user
         ? "Account created. Check your email and verify it before signing in."
@@ -201,8 +276,14 @@ form.addEventListener("submit", async (event) => {
         password,
         rememberMe: rememberEl.checked
       });
-      const userLabel = data?.user?.name || data?.user?.email || email;
-      showSignedIn(userLabel);
+      if (data?.twoFactorRedirect) {
+        setTwoFactorMode(true);
+        setMessage("Two-step verification is enabled for this account. Enter your authenticator code.");
+      } else {
+        const user = await getSessionUser();
+        if (!user) throw new Error("Sign-in completed but your session could not be restored. Check cookies and try again.");
+        showSignedIn(user.name || user.email || email);
+      }
     }
   } catch (error) {
     setMessage(error.message || "Something went wrong. Please try again.", true);
@@ -238,6 +319,12 @@ googleBtn.addEventListener("click", async () => {
     setMessage(error.message || "Google sign-in is unavailable right now.", true);
     setBusy(false);
   }
+});
+
+backToSigninBtn.addEventListener("click", () => {
+  if (busy) return;
+  setTwoFactorMode(false);
+  setMessage("Sign in again to continue.");
 });
 
 signOutBtn.addEventListener("click", async () => {
