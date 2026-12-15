@@ -33,6 +33,7 @@ test('TOTP challenge is completed before opening the dashboard', () => {
   assert.match(login, /two-factor\/verify-totp/);
   assert.match(login, /await getSessionUser\(\)/);
   assert.match(login, /twoFactorRedirect/);
+  assert.ok(login.includes(String.raw`if (!/^\\d{6,8}$/.test(code)) {`));
 });
 
 test('dashboard independently verifies the same server session', () => {
